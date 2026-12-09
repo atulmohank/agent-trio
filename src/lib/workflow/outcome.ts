@@ -8,7 +8,7 @@ import type { RunState } from "./types";
 const ESSENTIAL = new Set(["food", "seating", "venue"]);
 
 /** When the budget still doesn't fit, give the organiser the shortfall and a concrete choice. */
-export function decisionFor(plan: Plan, limit: number): Decision | null {
+function decisionFor(plan: Plan, limit: number): Decision | null {
   const shortfall = plan.budgetTotal - limit;
   if (shortfall <= 0 || plan.budget.some((item) => item.lineTotal === null)) return null;
   const cuttable = plan.budget

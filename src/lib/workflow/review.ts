@@ -39,13 +39,13 @@ function aiIssues(review: AiReview, round: number): Issue[] {
 }
 
 /** Only Devil's Advocate marks a repair Fixed: code issues by recheck, AI issues by its own word. */
-export function fixedIssues(previous: Issue[], now: Issue[], review: AiReview): Issue[] {
+function fixedIssues(previous: Issue[], now: Issue[], review: AiReview): Issue[] {
   const stillOpen = new Set(now.map((issue) => issue.id));
   const resolved = new Set(review.resolvedIssueIds);
   return previous.filter((issue) => (issue.source === "code" ? !stillOpen.has(issue.id) : resolved.has(issue.id)));
 }
 
-export function checkContext(opts: RunOptions, state: RunState): CheckContext {
+function checkContext(opts: RunOptions, state: RunState): CheckContext {
   return { guests: opts.input.guests, budgetLimit: opts.input.budget, ...state.needs };
 }
 

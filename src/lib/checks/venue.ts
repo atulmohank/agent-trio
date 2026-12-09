@@ -1,7 +1,7 @@
 import type { Plan } from "@/lib/schemas/plan";
 import { check, type CheckResult } from "./types";
 
-const VENUE = { id: "venue-present", label: "Venue booked", section: "budget", required: true } as const;
+const VENUE = { id: "venue-present", label: "Venue included", section: "budget", required: true } as const;
 
 /** Names that mean the organisers' own campus space, usually free to book. */
 const CAMPUS = /campus|college|school|university|auditorium|seminar hall|quad|ground/i;

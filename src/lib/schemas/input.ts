@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Largest guest count the form and the API accept. One constant, shared by both. */
+export const MAX_GUESTS = 5_000;
+
 /** The four inputs the organiser gives. Validated on the server before any agent runs. */
 export const EventInputSchema = z.object({
   eventType: z.string().trim().min(2, "Event type is too short").max(60, "Event type is too long"),
@@ -13,7 +16,7 @@ export const EventInputSchema = z.object({
     .number()
     .int("Guests must be a whole number")
     .min(1, "At least 1 guest")
-    .max(5_000, "At most 5,000 guests"),
+    .max(MAX_GUESTS, `At most ${MAX_GUESTS.toLocaleString("en-IN")} guests`),
 });
 
 export type EventInput = z.infer<typeof EventInputSchema>;

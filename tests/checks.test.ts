@@ -126,8 +126,8 @@ describe("venue", () => {
     expect(result).toMatchObject({ status: "failed", required: true, evidence: "No venue line in the budget" });
   });
 
-  it("passes a paid venue line", () => {
-    expect(venuePresent(plan({ budget: BUDGET_V2 })).status).toBe("passed");
+  it("passes a paid venue line, labelled Venue included (a budget line, not a booking)", () => {
+    expect(venuePresent(plan({ budget: BUDGET_V2 }))).toMatchObject({ status: "passed", label: "Venue included" });
   });
 
   it("passes an explicitly free campus venue at ₹0 and asks to confirm it", () => {

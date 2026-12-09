@@ -1,3 +1,4 @@
+import { MAX_GUESTS } from "@/lib/schemas/input";
 import { toNumber } from "./form-state";
 import { Field, INPUT_CLASS } from "./Field";
 
@@ -10,7 +11,7 @@ export function GuestStepper({ value, error, onChange }: Props) {
   const step = (delta: number) => {
     const current = toNumber(value);
     const base = Number.isFinite(current) ? current : 0;
-    onChange(String(Math.min(5_000, Math.max(1, base + delta))));
+    onChange(String(Math.min(MAX_GUESTS, Math.max(1, base + delta))));
   };
   return (
     <Field id="f-guests" label="Number of guests" error={error}>
