@@ -1,0 +1,50 @@
+import { formatINR } from "@/lib/format";
+import type { RunResult } from "@/lib/schemas/events";
+import { SECTIONS, type Plan, type Section } from "@/lib/schemas/plan";
+
+const SECTION_NAME: Record<Section, string> = { schedule: "schedule", budget: "budget", checklist: "checklist" };
+
+/** Sections whose content differs between the first draft and the reviewed plan. */
+export function changedSections(first: Plan, final: Plan): Section[] {
+  return SECTIONS.filter((s) => JSON.stringify(first[s]) !== JSON.stringify(final[s]));
+}
+
+function joinWords(words: string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+function countChange(label: string, before: number, after: number): string | null {
+  if (before === after) return null;
+  return `${label}: ${before} → ${after}`;
+}
+
+/** Concrete differences, e.g. "Budget total: ₹54,000 → ₹50,000". Only what the data shows. */
+export function changeDetails(first: Plan, final: Plan): string[] {
+  const lines = [
+    countChange("Schedule slots", first.schedule.length, final.schedule.length),
+    first.budgetTotal === final.budgetTotal ? null : `Budget total: ${formatINR(first.budgetTotal)} → ${formatINR(final.budgetTotal)}`,
+    countChange("Budget lines", first.budget.length, final.budget.length),
+    countChange("Checklist tasks", first.checklist.length, final.checklist.length),
+  ];
+  return lines.filter((line): line is string => line !== null);
+}
+
+/** The one-line headline under the plan title: what review actually changed. */
+export function reviewHeadline(result: RunResult, budgetLimit: number): string {
+  if (result.passedFirstReview) return "Passed on first review";
+  const firstOver = result.firstDraft.budgetTotal - budgetLimit;
+  const finalWithin = result.plan.budgetTotal <= budgetLimit;
+  if (firstOver > 0 && finalWithin) return `${formatINR(firstOver)} over in the first draft → within budget after review`;
+  const sections = changedSections(result.firstDraft, result.plan).map((s) => SECTION_NAME[s]);
+  if (sections.length === 0) return "Review found issues; the plan did not change";
+  return `Review changed the ${joinWords(sections)}`;
+}
+
+/** Plain-language status for the outcome badge. */
+export const OUTCOME_LABEL: Record<RunResult["outcome"], string> = {
+  checked: "Checked",
+  needs_decision: "Needs organizer decision",
+  unresolved: "Issues still open",
+  incomplete: "Review not finished",
+};

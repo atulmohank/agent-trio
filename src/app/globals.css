@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
+/* Marigold Night: warm near-black, gold primary, one hue per agent. */
+@theme {
+  --color-night: #15121a;
+  --color-surface: #1f1b26;
+  --color-raised: #28232f;
+  --color-line: #342e3d;
+  --color-ink: #f1ebe4;
+  --color-muted: #b0a8a6;
+  --color-gold: #e8b04b;
+  --color-gold-deep: #c9922f;
+  --color-teal: #6fd3c4;
+  --color-coral: #f4a39b;
+  --color-fail: #3a121b;
+  --color-fail-line: #7a2634;
+  --color-fail-ink: #ffb4ab;
+  --color-pass: #0f2a2d;
+  --color-pass-line: #1f6e67;
+  --color-warn: #33280f;
+  --color-warn-line: #7a5b1d;
+  --font-sans: var(--font-body), var(--font-rupee), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-rupee), ui-sans-serif, system-ui, sans-serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-night);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-night);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  touch-action: manipulation;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+select, input {
+  background-color: var(--color-night);
+  color: var(--color-ink);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.enter { animation: enter 320ms ease-out both; }
+.dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .dot { animation: none; }
+  * { transition-duration: 0.01ms !important; }
 }

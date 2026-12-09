@@ -27,6 +27,8 @@ Rules for every plan:
   If food is required, the main meal line must cover every guest. If seating is required,
   seating lines must add up to at least the guest count.
   Include one "contingency" line when the budget allows it.
+  Always include one "venue" line. If the event uses the organisers' own campus or home, price it
+  ₹0 with free true and name the space (e.g. "College auditorium").
 - checklist: each task has an owner role (e.g. "Catering lead"), a dueDate (YYYY-MM-DD, before
   the event) and itemRef = the exact budget line name it depends on, or null.
   Task text must use the same quantity as the budget line it refers to.

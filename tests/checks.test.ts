@@ -3,6 +3,7 @@ import { priceStability, validAmounts, withinBudget } from "@/lib/checks/budget"
 import { sectionsComplete } from "@/lib/checks/completeness";
 import { foodCoversGuests, quantitiesPresent, seatingCoversGuests } from "@/lib/checks/quantities";
 import { noOverlaps, positiveDurations } from "@/lib/checks/schedule";
+import { venuePresent } from "@/lib/checks/venue";
 import type { CheckContext } from "@/lib/checks/types";
 import { assemblePlan } from "@/lib/plan/assemble";
 import type { ModelPlan } from "@/lib/schemas/plan";
@@ -115,5 +116,28 @@ describe("checklist", () => {
     const venue = assembled.checklist[0];
     expect(venue).toMatchObject({ dueDate: "2027-01-23", actToday: true, done: false });
     expect(assembled.checklist[1].actToday).toBe(false);
+  });
+});
+
+describe("venue", () => {
+  it("fails when the budget has no venue line (regression: live plan had none)", () => {
+    const budget = BUDGET_V2.filter((item) => item.category !== "venue");
+    const result = venuePresent(plan({ budget }));
+    expect(result).toMatchObject({ status: "failed", required: true, evidence: "No venue line in the budget" });
+  });
+
+  it("passes a paid venue line", () => {
+    expect(venuePresent(plan({ budget: BUDGET_V2 })).status).toBe("passed");
+  });
+
+  it("passes an explicitly free campus venue at ₹0 and asks to confirm it", () => {
+    const budget = [{ ...line("College auditorium", "venue", 1, 0), free: true }, line("Food", "food", 150, 100)];
+    const result = venuePresent(plan({ budget }));
+    expect(result).toMatchObject({ status: "passed", evidence: "Campus venue assumed free · confirm availability" });
+  });
+
+  it("fails a ₹0 venue that is not marked free", () => {
+    const budget = [line("Rooftop", "venue", 1, 0)];
+    expect(venuePresent(plan({ budget })).status).toBe("failed");
   });
 });

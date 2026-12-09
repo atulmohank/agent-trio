@@ -1,0 +1,32 @@
+import { formatINR } from "@/lib/format";
+import type { AgentName } from "@/lib/schemas/events";
+import type { FeedItem, RunState } from "./run-state";
+
+const NAME: Record<AgentName, string> = { mastermind: "Mastermind", workhorse: "Workhorse", "devils-advocate": "Devil’s Advocate" };
+
+function describeItem(item: FeedItem): string {
+  switch (item.kind) {
+    case "assigned": return "Mastermind assigned the work.";
+    case "draft": return `${item.draftKind === "revision" ? "Revision" : "Draft"} submitted, ${formatINR(item.plan.budgetTotal)} total.`;
+    case "review": return item.verdict === "pass" ? `Round ${item.round} review passed.` : `Round ${item.round} review failed: ${item.failed.map((c) => c.evidence).join("; ") || "issues found"}.`;
+    case "sent_back": return `Sent back to Workhorse: ${item.sections.join(", ")}.`;
+    case "fixed": return `Devil’s Advocate marked ${item.issues.length} issue(s) fixed.`;
+    case "retry": return `Gemini busy, retrying ${NAME[item.agent]}.`;
+    case "fallback": return `Switched to ${item.to}.`;
+  }
+}
+
+/** One short sentence for the screen-reader status region: the newest thing that happened. */
+export function announce(state: RunState): string {
+  if (state.status === "complete") return "Planning finished. Your plan is ready.";
+  if (state.status === "failed") return `Planning stopped: ${state.failure ?? "unknown error"}`;
+  if (state.status === "interrupted") return "Connection interrupted. Use Retry to start again.";
+  const last = state.feed.at(-1);
+  if (state.active) return `${last ? `${describeItem(last)} ` : ""}${NAME[state.active.agent]} is working.`;
+  return last ? describeItem(last) : "Starting the agents…";
+}
+
+/** "Sat, 20 Feb 2027" from YYYY-MM-DD, without timezone drift. */
+export function formatEventDate(date: string): string {
+  return new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}

@@ -11,6 +11,7 @@ import type { RunOptions, RunState } from "./types";
 const FIX_HINT: Record<string, string> = {
   "sections-complete": "Fill every empty section",
   "quantities-present": "Give every budget line a whole-number quantity",
+  "venue-present": "Add a venue line (category venue); mark it free if the space costs nothing",
   "valid-amounts": "Price every line above ₹0, or mark it free or donated",
   "within-budget": "Bring the total down to the budget limit or below",
   "positive-durations": "Make every activity end after it starts",

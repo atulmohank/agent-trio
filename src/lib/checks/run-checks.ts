@@ -4,6 +4,7 @@ import { contingency, priceStability, validAmounts, withinBudget } from "./budge
 import { sectionsComplete } from "./completeness";
 import { foodCoversGuests, quantitiesPresent, seatingCoversGuests } from "./quantities";
 import { noOverlaps, positiveDurations } from "./schedule";
+import { venuePresent } from "./venue";
 import { check, type CheckContext, type CheckResult } from "./types";
 
 export type CodeCheckOptions = { previous: Plan | null; changeNotes: string[] };
@@ -13,6 +14,7 @@ export function runCodeChecks(plan: Plan, ctx: CheckContext, opts: CodeCheckOpti
   return [
     sectionsComplete(plan),
     quantitiesPresent(plan),
+    venuePresent(plan),
     validAmounts(plan),
     withinBudget(plan, ctx),
     positiveDurations(plan),

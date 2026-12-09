@@ -52,3 +52,68 @@ DONE WHEN: lint, typecheck, tests and build pass, and the live event
 through the API with real Gemini output. Commit and push only the
 Phase A files.
 ```
+
+## 2026-12-09 11:11 IST — Phase B: UI from Stitch, wired to the live stream
+
+```text
+ROLE: You are a senior Next.js + TypeScript UI engineer building for an
+AI-judged hackathon.
+CONTEXT: Phase A is done (engine, checks, streaming /api/plan, 44 tests).
+SPEC.md is the source of truth. Visual references: the 3 attached
+Google Stitch screenshots (screen1_landing.png, screen2_agents.png,
+screen3_final.png), "Marigold Night" design system. This is Phase B of 3.
+TASK: Build the 3 screens wired to the real /api/plan stream:
+1. Landing + form. "Try a broken plan" as a secondary, visibly disabled
+   control until Phase C wires it. Replace "Takes about 40 seconds"
+   with "You'll see each step as the agents work."
+2. Agents at work: live feed rendered from the streamed events,
+   including model_fallback and retry events.
+3. Final plan: schedule (time ranges), budget split, checklist (owner +
+   deadline), trust report with evidence, "First draft | Reviewed plan"
+   toggle.
+Apply every item under "UI" and "Design fixes" in SPEC.md (₹ glyph
+font, no Sign in/Privacy/Terms/PDF, footer 2026, round "of 3",
+Mastermind assigns, no duplicate draft box).
+
+ENGINE AND DEPLOYMENT:
+- Read the Phase A event types and /api/plan route first. The route
+  streams newline-delimited JSON: handle records split across network
+  chunks and several records arriving together. On timeout with a
+  complete draft, show that draft with its Pending checks. If the
+  connection ends before a terminal event, show "Connection
+  interrupted" with Retry; a retry starts a fresh feed.
+- Default GEMINI_MODEL to gemini-3.5-flash and GEMINI_FALLBACK_MODEL to
+  gemini-3.8-flash. Keep env overrides and bounded retries. Ensure the
+  effective primary and fallback are always different.
+- Add a deterministic venue check plus a regression test for a missing
+  venue line. An explicitly free venue may pass at ₹0. If campus use is
+  assumed, show "Campus venue assumed free · confirm availability".
+- Widen the function-length lint rule to all of src/ (replace the
+  starter page). Commit the pending .gitignore .vercel line.
+- Before the final redeploy, confirm GEMINI_API_KEY is set in Vercel
+  production without printing it. After deploying, submit one event
+  through the deployed UI and verify a live update appears before
+  completion and the final plan renders. If production credentials are
+  missing, report production verification as blocked.
+
+UI ACCEPTANCE:
+- The toggle and result headline show what actually changed: schedule,
+  budget or checklist changes, or "Passed on first review". Use a
+  ₹-over-budget message only when the event data supports it.
+- Text labels on every status, keyboard-operable toggle, visible focus,
+  screen-reader status for the feed. If Gemini fails, show a clear
+  error with Retry, never fake data.
+
+CONSTRAINTS: Use skills design-taste-frontend, web-design-guidelines,
+21st:21st-ui-build, accessibility, vercel-react-best-practices,
+playwright-cli, and image-to-code with the Stitch screenshots as
+references. Same code-quality rules as Phase A. Append this prompt
+verbatim to PROMPTS.md with an IST timestamp.
+OUTPUT: Code, then a short report: files changed, skills applied, check
+results, playwright-cli screenshots of all 3 screens at 375, 768 and
+1440px (capture the live feed during a run), and the deployed smoke
+test result.
+DONE WHEN: lint, typecheck, tests and build pass; one real event runs
+through the UI locally AND on the deployed Vercel URL; screenshots
+match the Stitch direction. Commit, push and redeploy.
+```

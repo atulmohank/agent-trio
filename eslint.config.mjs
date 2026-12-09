@@ -13,8 +13,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // Phase A engine code. Widen to all of src/ when the Phase B UI replaces the starter page.
-    files: ["src/lib/**/*.ts", "src/app/api/**/*.ts"],
+    files: ["src/**/*.{ts,tsx}"],
     rules: {
       "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
     },

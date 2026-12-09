@@ -6,6 +6,7 @@ const generateContent = vi.fn<(args: GenerateArgs) => Promise<{ text: string }>>
 const constructorArgs: unknown[] = [];
 
 vi.mock("@google/genai", () => ({
+  ThinkingLevel: { LOW: "LOW" },
   GoogleGenAI: class {
     models = { generateContent };
     constructor(options: unknown) {
@@ -14,7 +15,7 @@ vi.mock("@google/genai", () => ({
   },
 }));
 
-const { createGeminiCaller } = await import("@/lib/agents/gemini");
+const { createGeminiCaller, resolveModels } = await import("@/lib/agents/gemini");
 
 const overloaded = Object.assign(new Error("High demand"), { status: 503 });
 const request = {
@@ -45,6 +46,12 @@ beforeEach(() => {
 });
 
 describe("Gemini caller", () => {
+  it("asks for LOW thinking so agent turns stay fast", async () => {
+    generateContent.mockResolvedValue({ text: '{"ok":true}' });
+    await caller().call(request);
+    expect(generateContent.mock.calls[0][0]).toMatchObject({ config: { thinkingConfig: { thinkingLevel: "LOW" } } });
+  });
+
   it("turns off the SDK's hidden retries so ours stay bounded and visible", () => {
     caller();
     expect(constructorArgs[0]).toMatchObject({ httpOptions: { retryOptions: { attempts: 1 } } });
@@ -79,10 +86,34 @@ describe("Gemini caller", () => {
     expect(onFallback).toHaveBeenCalledWith("mastermind", "main-model", "backup-model");
   });
 
+  it("goes back to the main model when the fallback is also stuck (live run, 9 Dec)", async () => {
+    generateContent.mockRejectedValueOnce(overloaded).mockRejectedValueOnce(overloaded).mockResolvedValue({ text: '{"ok":true}' });
+    const { call, onFallback } = caller();
+    await expect(call(request)).resolves.toEqual({ ok: true });
+    expect(generateContent.mock.calls.map(([args]) => args.model)).toEqual(["main-model", "backup-model", "main-model"]);
+    expect(onFallback).toHaveBeenLastCalledWith("mastermind", "backup-model", "main-model");
+  }, 15_000);
+
   it("reports a clear error when every model is busy", async () => {
     generateContent.mockRejectedValue(overloaded);
     const { call, onRetry } = caller();
     await expect(call(request)).rejects.toThrow("Gemini is busy right now. Try again in a minute.");
     expect(onRetry).toHaveBeenCalledTimes(2);
   }, 15_000);
+});
+
+describe("model selection", () => {
+  it("defaults to gemini-3.5-flash with gemini-3.8-flash as fallback", () => {
+    expect(resolveModels()).toEqual(["gemini-3.5-flash", "gemini-3.8-flash"]);
+  });
+
+  it("keeps env overrides", () => {
+    expect(resolveModels("a-model", "b-model")).toEqual(["a-model", "b-model"]);
+  });
+
+  it("never falls back to the same model", () => {
+    expect(resolveModels("gemini-3.8-flash")).toEqual(["gemini-3.8-flash", "gemini-3.5-flash"]);
+    expect(resolveModels("x", "x")).toEqual(["x", "gemini-3.5-flash"]);
+    expect(resolveModels(undefined, "gemini-3.5-flash")).toEqual(["gemini-3.5-flash", "gemini-3.8-flash"]);
+  });
 });
