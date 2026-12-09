@@ -38,7 +38,6 @@ function Feed({ state }: { state: RunState }) {
         <p className="num text-gold">Round {Math.max(1, state.round)} of {state.maxRounds}</p>
       </div>
       {state.sample ? <SampleLabel /> : null}
-      <p role="status" aria-live="polite" className="sr-only">{announce(state)}</p>
       <ol className="flex flex-col gap-8" aria-label="Agent activity">
         {state.feed.map((item) => <FeedEntry key={item.id} item={item} limit={limit} />)}
         <Working state={state} />
@@ -47,12 +46,7 @@ function Feed({ state }: { state: RunState }) {
   );
 }
 
-export function RunScreen({ body, onRetry, onNew }: Props) {
-  const state = useRun(body);
-  const [showFeed, setShowFeed] = useState(false);
-  if (state.status === "complete" && state.result && state.input && !showFeed) {
-    return <ResultScreen input={state.input} result={state.result} sample={state.sample !== null} onShowFeed={() => setShowFeed(true)} onNew={onNew} />;
-  }
+function RunLayout({ state, onRetry, onNew, onBack }: Omit<Props, "body"> & { state: RunState; onBack: (() => void) | null }) {
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[17rem_1fr] lg:gap-10 lg:py-12">
       <RunSidebar state={state} />
@@ -60,8 +54,24 @@ export function RunScreen({ body, onRetry, onNew }: Props) {
         <Feed state={state} />
         <RunProblem state={state} onRetry={onRetry} onNew={onNew} />
         {state.status === "running" ? <p className="rounded-xl border border-line bg-surface px-5 py-4 text-sm text-muted">Keep this tab open: the plan streams to this page as the agents work.</p> : null}
-        {showFeed ? <button type="button" onClick={() => setShowFeed(false)} className="w-fit rounded-xl bg-gold px-5 py-3 font-semibold text-night hover:bg-[#f1c066]">Back to the plan</button> : null}
+        {onBack ? <button type="button" onClick={onBack} className="w-fit rounded-xl bg-gold px-5 py-3 font-semibold text-night hover:bg-[#f1c066]">Back to the plan</button> : null}
       </div>
     </div>
+  );
+}
+
+export function RunScreen({ body, onRetry, onNew }: Props) {
+  const state = useRun(body);
+  const [showFeed, setShowFeed] = useState(false);
+  return (
+    <>
+      {/* One live region for the whole run, kept across the switch to the result, so the outcome is announced. */}
+      <p role="status" aria-live="polite" className="sr-only">{announce(state)}</p>
+      {state.status === "complete" && state.result && state.input && !showFeed ? (
+        <ResultScreen input={state.input} result={state.result} sample={state.sample !== null} onShowFeed={() => setShowFeed(true)} onNew={onNew} />
+      ) : (
+        <RunLayout state={state} onRetry={onRetry} onNew={onNew} onBack={showFeed ? () => setShowFeed(false) : null} />
+      )}
+    </>
   );
 }

@@ -1,11 +1,12 @@
 import { formatINR } from "@/lib/format";
+import { assessBudget } from "@/lib/plan/budget-status";
 import type { RunResult } from "@/lib/schemas/events";
 import { SECTIONS, type Plan, type Section } from "@/lib/schemas/plan";
 
 const SECTION_NAME: Record<Section, string> = { schedule: "schedule", budget: "budget", checklist: "checklist" };
 
 /** Sections whose content differs between the first draft and the reviewed plan. */
-export function changedSections(first: Plan, final: Plan): Section[] {
+function changedSections(first: Plan, final: Plan): Section[] {
   return SECTIONS.filter((s) => JSON.stringify(first[s]) !== JSON.stringify(final[s]));
 }
 
@@ -33,9 +34,9 @@ export function changeDetails(first: Plan, final: Plan): string[] {
 /** The one-line headline under the plan title: what review actually changed. */
 export function reviewHeadline(result: RunResult, budgetLimit: number): string {
   if (result.passedFirstReview) return "Passed on first review";
-  const firstOver = result.firstDraft.budgetTotal - budgetLimit;
-  const finalWithin = result.plan.budgetTotal <= budgetLimit;
-  if (firstOver > 0 && finalWithin) return `${formatINR(firstOver)} over in the first draft → within budget after review`;
+  const first = assessBudget(result.firstDraft, budgetLimit);
+  const final = assessBudget(result.plan, budgetLimit);
+  if (first.status === "over" && final.status === "within") return `${formatINR(first.over)} over in the first draft → within budget after review`;
   const sections = changedSections(result.firstDraft, result.plan).map((s) => SECTION_NAME[s]);
   if (sections.length === 0) return "Review found issues; the plan did not change";
   return `Review changed the ${joinWords(sections)}`;

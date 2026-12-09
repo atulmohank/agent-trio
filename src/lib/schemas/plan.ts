@@ -6,13 +6,13 @@ export type Section = z.infer<typeof SectionSchema>;
 
 const TimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Time must be HH:MM (24h)");
 
-export const ScheduleItemSchema = z.object({
+const ScheduleItemSchema = z.object({
   activity: z.string().trim().min(1),
   start: TimeSchema,
   end: TimeSchema,
 });
 
-export const BUDGET_CATEGORIES = [
+const BUDGET_CATEGORIES = [
   "venue",
   "food",
   "seating",
@@ -25,7 +25,7 @@ export const BUDGET_CATEGORIES = [
 ] as const;
 
 /** One budget line as the model writes it. Line totals are computed in code, never trusted. */
-export const ModelBudgetItemSchema = z.object({
+const ModelBudgetItemSchema = z.object({
   name: z.string().trim().min(1),
   category: z.enum(BUDGET_CATEGORIES),
   /** The one structured quantity field, read by both the budget and the checklist. */
@@ -35,7 +35,7 @@ export const ModelBudgetItemSchema = z.object({
   free: z.boolean(),
 });
 
-export const ModelChecklistTaskSchema = z.object({
+const ModelChecklistTaskSchema = z.object({
   task: z.string().trim().min(1),
   owner: z.string().trim().min(1),
   dueDate: z.iso.date(),

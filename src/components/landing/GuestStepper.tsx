@@ -1,6 +1,6 @@
 import { MAX_GUESTS } from "@/lib/schemas/input";
 import { toNumber } from "./form-state";
-import { Field, INPUT_CLASS } from "./Field";
+import { describedBy, Field, INPUT_CLASS } from "./Field";
 
 type Props = { value: string; error?: string; onChange: (value: string) => void };
 
@@ -17,7 +17,7 @@ export function GuestStepper({ value, error, onChange }: Props) {
     <Field id="f-guests" label="Number of guests" error={error}>
       <div className="flex gap-2">
         <button type="button" onClick={() => step(-10)} className={STEP_BUTTON} aria-label="10 fewer guests">−</button>
-        <input id="f-guests" name="guests" inputMode="numeric" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} className={`${INPUT_CLASS} num text-center`} aria-invalid={error ? true : undefined} aria-describedby="f-guests-msg" />
+        <input id="f-guests" name="guests" inputMode="numeric" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} className={`${INPUT_CLASS} num text-center`} {...describedBy("f-guests", { error })} />
         <button type="button" onClick={() => step(10)} className={STEP_BUTTON} aria-label="10 more guests">+</button>
       </div>
     </Field>

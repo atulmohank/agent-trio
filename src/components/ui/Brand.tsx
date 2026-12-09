@@ -1,5 +1,5 @@
 /** Three dots in the agents' colours, and the name. */
-export function Logo() {
+function Logo() {
   return (
     <span className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
       <span aria-hidden="true" className="flex -space-x-1">

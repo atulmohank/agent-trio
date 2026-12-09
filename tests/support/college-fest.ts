@@ -18,7 +18,7 @@ export function line(name: string, category: ModelBudgetItem["category"], quanti
   return { name, category, quantity, unit: category === "food" ? "plates" : "lot", unitPrice, free };
 }
 
-export const SCHEDULE: ModelPlan["schedule"] = [
+const SCHEDULE: ModelPlan["schedule"] = [
   { activity: "Registration", start: "09:00", end: "10:00" },
   { activity: "Inauguration", start: "10:00", end: "11:00" },
   { activity: "Competitions", start: "11:00", end: "13:00" },
@@ -28,7 +28,7 @@ export const SCHEDULE: ModelPlan["schedule"] = [
   { activity: "Cultural night", start: "18:30", end: "20:00" },
 ];
 
-export const CHECKLIST: ModelPlan["checklist"] = [
+const CHECKLIST: ModelPlan["checklist"] = [
   { task: "Book auditorium and stage", owner: "Venue lead", dueDate: "2027-01-23", itemRef: "Venue & stage" },
   { task: "Confirm 150 lunch plates", owner: "Catering lead", dueDate: "2027-02-13", itemRef: "Food" },
   { task: "Brief volunteers", owner: "Volunteer lead", dueDate: "2027-02-18", itemRef: null },

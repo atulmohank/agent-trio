@@ -1,3 +1,4 @@
+import { evidenceRows, problemCount, problemsText } from "@/lib/client/issues";
 import type { FeedItem } from "@/lib/client/run-state";
 import { FeedRow } from "./FeedRow";
 
@@ -10,7 +11,7 @@ function FailCard({ item }: { item: Review }) {
       <p className="flex items-center gap-2 text-sm font-bold tracking-wide text-fail-ink">
         <span aria-hidden="true">⚠</span> FAIL · round {item.round}
       </p>
-      {item.failed.map((c) => (
+      {evidenceRows(item.failed, item.issues).map((c) => (
         <div key={c.id} className="flex flex-col gap-1">
           <p className="font-semibold text-ink">{c.label}</p>
           <p className="num rounded-lg border border-fail-line bg-night/40 px-3 py-2 text-sm text-fail-ink">{c.evidence}</p>
@@ -30,9 +31,9 @@ export function ReviewCard({ item }: { item: Review }) {
   if (item.verdict === "pass") {
     return <FeedRow agent={item.agent} at={item.at} title={<span className="font-semibold text-teal"><span aria-hidden="true">✓ </span>Round {item.round} review passed. Every required check is green.</span>} />;
   }
-  const count = item.failed.length + item.issues.filter((i) => i.source === "ai").length;
+  const title = problemCount(item.issues) > 0 ? `Found ${problemsText(item.issues)}.` : "Review did not pass.";
   return (
-    <FeedRow agent={item.agent} at={item.at} title={`Found ${count} problem${count === 1 ? "" : "s"}. Sending this back to Workhorse.`}>
+    <FeedRow agent={item.agent} at={item.at} title={title}>
       <FailCard item={item} />
     </FeedRow>
   );

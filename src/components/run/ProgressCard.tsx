@@ -1,3 +1,4 @@
+import { problemsText } from "@/lib/client/issues";
 import type { RunState } from "@/lib/client/run-state";
 
 type Step = { label: string; status: "Done" | "In progress" | "Waiting" | "Failed"; note?: string };
@@ -12,7 +13,7 @@ function steps(state: RunState): Step[] {
   const finished = state.status === "complete";
   const now = (busy: boolean, done: boolean): Step["status"] => (done ? "Done" : busy ? "In progress" : "Waiting");
   const review: Step = last
-    ? { label: "Check every number", status: last.verdict === "pass" ? "Done" : "Failed", note: last.verdict === "fail" ? `${last.failed.length + last.issues.filter((i) => i.source === "ai").length} issue(s) in round ${last.round}` : undefined }
+    ? { label: "Check every number", status: last.verdict === "pass" ? "Done" : "Failed", note: last.verdict === "fail" ? `${problemsText(last.issues)} in round ${last.round}` : undefined }
     : { label: "Check every number", status: now(state.active?.agent === "devils-advocate", false) };
   const out: Step[] = [
     { label: "Assign the work", status: now(state.active?.agent === "mastermind", has("assigned") || has("draft")) },

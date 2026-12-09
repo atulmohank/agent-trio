@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatEventDate } from "@/lib/client/announce";
 import { changeDetails, OUTCOME_LABEL, reviewHeadline } from "@/lib/client/summary";
 import { formatINR } from "@/lib/format";
@@ -44,10 +44,13 @@ function Notes({ result, view }: { result: RunResult; view: PlanView }) {
 
 function Header({ input, result, view, setView }: Pick<Props, "input" | "result"> & { view: PlanView; setView: (v: PlanView) => void }) {
   const ready = result.outcome === "checked";
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The run just finished: move focus to the plan's title so keyboard and screen-reader users land on it.
+  useEffect(() => heading.current?.focus(), []);
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{input.eventType} plan, {ready ? "ready" : "drafted"}</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-4xl font-bold tracking-tight focus:outline-none sm:text-5xl">{input.eventType} plan, {ready ? "ready" : "drafted"}</h1>
         <p className="num text-lg text-muted">
           {formatEventDate(input.date)} for {input.guests} guests on a {formatINR(input.budget)} budget ·{" "}
           <span className={ready ? "text-teal" : "text-gold"}>{OUTCOME_LABEL[result.outcome]}</span>

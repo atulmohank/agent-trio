@@ -1,5 +1,7 @@
 import { formatINR } from "@/lib/format";
 import type { AgentName } from "@/lib/schemas/events";
+import { problemsText } from "./issues";
+import { OUTCOME_LABEL } from "./summary";
 import type { FeedItem, RunState } from "./run-state";
 
 const NAME: Record<AgentName, string> = { mastermind: "Mastermind", workhorse: "Workhorse", "devils-advocate": "Devil’s Advocate" };
@@ -8,7 +10,7 @@ function describeItem(item: FeedItem): string {
   switch (item.kind) {
     case "assigned": return "Mastermind assigned the work.";
     case "draft": return `${item.draftKind === "revision" ? "Revision" : "Draft"} submitted, ${formatINR(item.plan.budgetTotal)} total.`;
-    case "review": return item.verdict === "pass" ? `Round ${item.round} review passed.` : `Round ${item.round} review failed: ${item.failed.map((c) => c.evidence).join("; ") || "issues found"}.`;
+    case "review": return item.verdict === "pass" ? `Round ${item.round} review passed.` : `Round ${item.round} review found ${problemsText(item.issues)}: ${item.failed.map((c) => c.evidence).join("; ")}.`;
     case "sent_back": return `Sent back to Workhorse: ${item.sections.join(", ")}.`;
     case "fixed": return `Devil’s Advocate marked ${item.issues.length} issue(s) fixed.`;
     case "retry": return `Gemini busy, retrying ${NAME[item.agent]}.`;
@@ -18,7 +20,7 @@ function describeItem(item: FeedItem): string {
 
 /** One short sentence for the screen-reader status region: the newest thing that happened. */
 export function announce(state: RunState): string {
-  if (state.status === "complete") return "Planning finished. Your plan is ready.";
+  if (state.status === "complete") return state.result ? `Planning finished: ${OUTCOME_LABEL[state.result.outcome]}.` : "Planning finished.";
   if (state.status === "failed") return `Planning stopped: ${state.failure ?? "unknown error"}`;
   if (state.status === "interrupted") return "Connection interrupted. Use Retry to start again.";
   const last = state.feed.at(-1);

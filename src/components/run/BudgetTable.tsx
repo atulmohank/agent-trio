@@ -1,4 +1,5 @@
 import { formatINR } from "@/lib/format";
+import { assessBudget, hasPendingQuantity, KNOWN_SUBTOTAL, PENDING_TOTAL } from "@/lib/plan/budget-status";
 import type { Plan } from "@/lib/schemas/plan";
 
 function lineDetail(item: Plan["budget"][number]): string {
@@ -6,9 +7,17 @@ function lineDetail(item: Plan["budget"][number]): string {
   return `${item.quantity ?? "?"} × ${formatINR(item.unitPrice)}`;
 }
 
+/** "₹400 left", "₹200 over", or the pending note when a quantity is missing. Empty without a limit. */
+function totalNote(plan: Plan, limit: number | null): string {
+  if (limit === null) return hasPendingQuantity(plan) ? PENDING_TOTAL : "";
+  const budget = assessBudget(plan, limit);
+  if (budget.status === "pending") return PENDING_TOTAL;
+  return budget.status === "over" ? `${formatINR(budget.over)} over` : `${formatINR(budget.left)} left`;
+}
+
 /** Budget lines with quantity × unit price, and the total against the limit. */
 export function BudgetTable({ plan, limit }: { plan: Plan; limit: number | null }) {
-  const left = limit === null ? null : limit - plan.budgetTotal;
+  const pending = hasPendingQuantity(plan);
   return (
     <table className="num w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface text-sm">
       <caption className="sr-only">Budget lines, draft {plan.version}</caption>
@@ -23,9 +32,9 @@ export function BudgetTable({ plan, limit }: { plan: Plan; limit: number | null 
       </tbody>
       <tfoot>
         <tr className="bg-raised font-semibold">
-          <th scope="row" className="px-4 py-3 text-left">Total</th>
+          <th scope="row" className="px-4 py-3 text-left">{pending ? KNOWN_SUBTOTAL : "Total"}</th>
           <td className="px-2 py-3 text-right text-muted font-normal">
-            {left === null ? "" : left >= 0 ? `${formatINR(left)} left` : `${formatINR(-left)} over`}
+            {totalNote(plan, limit)}
           </td>
           <td className="px-4 py-3 text-right">{formatINR(plan.budgetTotal)}</td>
         </tr>

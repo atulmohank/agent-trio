@@ -1,3 +1,4 @@
+import { problemsText } from "@/lib/client/issues";
 import type { FeedItem } from "@/lib/client/run-state";
 import { formatINR } from "@/lib/format";
 import { BudgetTable } from "./BudgetTable";
@@ -65,7 +66,7 @@ export function FeedEntry({ item, limit }: { item: FeedItem; limit: number | nul
     case "assigned": return <AssignedItem item={item} />;
     case "draft": return <DraftItem item={item} limit={limit} />;
     case "review": return <ReviewCard item={item} />;
-    case "sent_back": return <FeedRow agent={item.agent} at={item.at} title={`Sent back to Workhorse: ${item.sections.join(", ")}.`} />;
+    case "sent_back": return <FeedRow agent={item.agent} at={item.at} title={`Sent back to Workhorse: ${item.sections.join(", ")} · ${problemsText(item.issues)}.`} />;
     case "fixed": return <FixedItem item={item} />;
     case "retry":
     case "fallback": return <NoticeItem item={item} />;

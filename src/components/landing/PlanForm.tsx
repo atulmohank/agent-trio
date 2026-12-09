@@ -3,9 +3,11 @@
 import { useRef, useState, type FormEvent } from "react";
 import { formatINR } from "@/lib/format";
 import type { EventInput } from "@/lib/schemas/input";
-import { Field, INPUT_CLASS } from "./Field";
+import { describedBy, Field, INPUT_CLASS } from "./Field";
 import { DEFAULT_VALUES, EVENT_TYPES, perGuest, validate, type FieldErrors, type FormValues } from "./form-state";
 import { GuestStepper } from "./GuestStepper";
+
+const HINT = { eventType: "Pick one or type your own", budget: "Total in rupees, including food and venue" };
 
 type Props = { onSubmit: (input: EventInput) => void; onSample: () => void };
 
@@ -18,8 +20,6 @@ function useFormState() {
   };
   return { values, errors, setErrors, set };
 }
-
-const describe = (id: string, error?: string) => ({ "aria-invalid": error ? true : undefined, "aria-describedby": `${id}-msg` });
 
 export function PlanForm({ onSubmit, onSample }: Props) {
   const { values, errors, setErrors, set } = useFormState();
@@ -38,17 +38,17 @@ export function PlanForm({ onSubmit, onSample }: Props) {
   return (
     <form ref={formRef} onSubmit={submit} noValidate aria-labelledby="form-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 sm:p-8">
       <h2 id="form-title" className="text-2xl font-semibold">Plan your event</h2>
-      <Field id="f-eventType" label="Event type" hint="Pick one or type your own" error={errors.eventType}>
-        <input id="f-eventType" name="eventType" list="event-types" autoComplete="off" value={values.eventType} onChange={(e) => set("eventType")(e.target.value)} className={INPUT_CLASS} {...describe("f-eventType", errors.eventType)} />
+      <Field id="f-eventType" label="Event type" hint={HINT.eventType} error={errors.eventType}>
+        <input id="f-eventType" name="eventType" list="event-types" autoComplete="off" value={values.eventType} onChange={(e) => set("eventType")(e.target.value)} className={INPUT_CLASS} {...describedBy("f-eventType", { hint: HINT.eventType, error: errors.eventType })} />
       </Field>
       <datalist id="event-types">{EVENT_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
       <Field id="f-date" label="Date" error={errors.date}>
-        <input id="f-date" name="date" type="date" autoComplete="off" value={values.date} onChange={(e) => set("date")(e.target.value)} className={`${INPUT_CLASS} [color-scheme:dark]`} {...describe("f-date", errors.date)} />
+        <input id="f-date" name="date" type="date" autoComplete="off" value={values.date} onChange={(e) => set("date")(e.target.value)} className={`${INPUT_CLASS} [color-scheme:dark]`} {...describedBy("f-date", { error: errors.date })} />
       </Field>
-      <Field id="f-budget" label="Budget" hint="Total in rupees, including food and venue" error={errors.budget}>
+      <Field id="f-budget" label="Budget" hint={HINT.budget} error={errors.budget}>
         <div className="relative">
           <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-muted">₹</span>
-          <input id="f-budget" name="budget" inputMode="numeric" autoComplete="off" value={values.budget} onChange={(e) => set("budget")(e.target.value)} className={`${INPUT_CLASS} num pl-9`} {...describe("f-budget", errors.budget)} />
+          <input id="f-budget" name="budget" inputMode="numeric" autoComplete="off" value={values.budget} onChange={(e) => set("budget")(e.target.value)} className={`${INPUT_CLASS} num pl-9`} {...describedBy("f-budget", { hint: HINT.budget, error: errors.budget })} />
         </div>
       </Field>
       <GuestStepper value={values.guests} error={errors.guests} onChange={set("guests")} />

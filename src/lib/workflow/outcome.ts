@@ -21,16 +21,29 @@ function decisionFor(plan: Plan, limit: number): Decision | null {
   return { shortfall, choice: `${raise}, or ${cut}.` };
 }
 
-function outcomeOf(state: RunState, plan: Plan, limit: number, note: string | null): Outcome {
-  if (note) return "incomplete";
+function outcomeOf(state: RunState, plan: Plan, limit: number, stopped: string | null): Outcome {
+  if (stopped) return "incomplete";
   if (state.passed) return "checked";
   return decisionFor(plan, limit) ? "needs_decision" : "unresolved";
 }
 
-export function buildResult(state: RunState, input: EventInput, note: string | null): RunResult {
-  const plan = state.current as Plan;
+/** Why a finished run is not Checked when nothing else on screen says so. */
+function unexplainedFail(state: RunState): string | null {
+  const review = state.lastReview;
+  if (state.passed || !review || review.verdict !== "fail" || state.openIssues.length > 0) return null;
+  return "Devil's Advocate failed the plan without naming a problem to fix, so it is not marked Checked. Read the checks before using it.";
+}
+
+/**
+ * Builds the run's final result from its state.
+ * Precondition: a complete draft exists (`state.current` is set); callers emit "failed" instead when it is not.
+ * `stopped` is why the run ended early (deadline, call limit, model error); it makes the outcome "incomplete".
+ */
+export function buildResult(state: RunState, input: EventInput, stopped: string | null): RunResult {
+  const plan = state.current;
+  if (!plan) throw new Error("buildResult needs a complete draft");
   return {
-    outcome: outcomeOf(state, plan, input.budget, note),
+    outcome: outcomeOf(state, plan, input.budget, stopped),
     rounds: state.round,
     agentCalls: state.calls,
     plan,
@@ -40,7 +53,7 @@ export function buildResult(state: RunState, input: EventInput, note: string | n
     firstDraftChecks: state.firstChecks,
     passedFirstReview: state.passedFirstReview,
     decision: state.passed ? null : decisionFor(plan, input.budget),
-    note,
+    note: stopped ?? unexplainedFail(state),
   };
 }
 

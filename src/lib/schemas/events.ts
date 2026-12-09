@@ -31,7 +31,7 @@ export type RunResult = {
   firstDraftChecks: CheckResult[];
   passedFirstReview: boolean;
   decision: Decision | null;
-  /** Why the run stopped early, when outcome is "incomplete". */
+  /** Why the run stopped early ("incomplete"), or why a finished run is not Checked when no open issue says so. */
   note: string | null;
 };
 

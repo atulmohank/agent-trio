@@ -8,13 +8,13 @@ export type FeedItem = { id: number; at: number; agent: AgentName } & (
   | { kind: "assigned"; summary: string; tasks: { section: Section; instructions: string }[] }
   | { kind: "draft"; round: number; draftKind: "first" | "revision" | "sample"; plan: Plan; changes: ChangeNote[]; collapsed: boolean }
   | { kind: "review"; round: number; verdict: "pass" | "fail"; failed: CheckResult[]; issues: Issue[] }
-  | { kind: "sent_back"; round: number; sections: Section[] }
+  | { kind: "sent_back"; round: number; sections: Section[]; issues: Issue[] }
   | { kind: "fixed"; round: number; issues: Issue[] }
   | { kind: "retry"; attempt: number; waitMs: number }
   | { kind: "fallback"; from: string; to: string }
 );
 
-export type RunStatus = "running" | "complete" | "failed" | "interrupted";
+type RunStatus = "running" | "complete" | "failed" | "interrupted";
 
 export type RunState = {
   status: RunStatus;
@@ -92,7 +92,7 @@ function onEvent(state: RunState, event: WorkflowEvent, at: number): RunState {
     case "review_finished":
       return onReview(state, event, at);
     case "sent_back":
-      return addItem(state, at, { kind: "sent_back", agent: "devils-advocate", round: event.round, sections: event.sections });
+      return addItem(state, at, { kind: "sent_back", agent: "devils-advocate", round: event.round, sections: event.sections, issues: event.issues });
     case "fixed":
       return addItem(state, at, { kind: "fixed", agent: "devils-advocate", round: event.round, issues: event.issues });
     case "retry_wait":

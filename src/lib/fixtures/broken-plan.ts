@@ -6,8 +6,6 @@ import type { ModelPlan } from "@/lib/schemas/plan";
  * one after the other. 100 guests but only 80 chairs, and only ₹400 left at ₹30 per chair.
  * Adding the 20 missing chairs costs ₹600, which pushes the plan ₹200 over budget.
  */
-export { BROKEN_PLAN_LABEL } from "./broken-plan-label";
-
 export const BROKEN_PLAN_INPUT: EventInput = {
   eventType: "College workshop",
   date: "2027-02-20",

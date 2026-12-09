@@ -1,4 +1,5 @@
 import { formatINR } from "@/lib/format";
+import { assessBudget } from "@/lib/plan/budget-status";
 import type { BudgetItem, Plan } from "@/lib/schemas/plan";
 import { check, type CheckContext, type CheckResult } from "./types";
 
@@ -24,16 +25,13 @@ export function validAmounts(plan: Plan): CheckResult {
 
 /** Total must be ≤ the limit. Exact equality passes. */
 export function withinBudget(plan: Plan, ctx: CheckContext): CheckResult {
-  const missing = plan.budget.filter((item) => item.lineTotal === null).length;
-  if (missing > 0) {
-    return check(LIMIT, "failed", `Total unknown: ${missing} line(s) have no quantity`);
+  const budget = assessBudget(plan, ctx.budgetLimit);
+  if (budget.status === "pending") {
+    return check(LIMIT, "failed", `Total unknown: ${budget.missingLines} line(s) have no quantity`);
   }
-  const total = plan.budgetTotal;
-  const planned = `${formatINR(total)} planned · ${formatINR(ctx.budgetLimit)} limit`;
-  if (total > ctx.budgetLimit) {
-    return check(LIMIT, "failed", `${planned} · ${formatINR(total - ctx.budgetLimit)} over`);
-  }
-  return check(LIMIT, "passed", `${planned} · ${formatINR(ctx.budgetLimit - total)} left`);
+  const planned = `${formatINR(budget.total)} planned · ${formatINR(ctx.budgetLimit)} limit`;
+  if (budget.status === "over") return check(LIMIT, "failed", `${planned} · ${formatINR(budget.over)} over`);
+  return check(LIMIT, "passed", `${planned} · ${formatINR(budget.left)} left`);
 }
 
 /** Advisory: a contingency line protects the plan from small surprises. */
