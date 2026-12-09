@@ -558,3 +558,32 @@ Outcome: The planning chat couldn't reach the repo, so the full SPEC.md was then
 
 5. Run lint and the build, then commit and push. No Gemini calls.
 ```
+
+---
+
+### 2026-12-09 12:24 IST — Final fix plan: verdict matrix, issue count, budget, accessibility, CI
+
+```text
+ROLE: Builder applying a reviewed fix plan before the final hackathon submission (last attempt).
+CONTEXT: Read SPEC.md, README.md, PROMPTS.md first. Submission 1 scored 96.62 (Code Quality 88, Testing 96, Accessibility 98, Security/Efficiency/Problem Alignment 100). An AI grader reads the repo. A Codex read-only review found the issues below. Goal: raise Code Quality, Testing, Accessibility without touching what scores 100.
+
+TASK — commit locally after each green batch; push once at the end:
+Batch A (repo hygiene, zero runtime risk):
+ 1. Add .github/workflows/ci.yml: npm ci, lint (max-warnings 0), typecheck, test, coverage, build. Mocked tests only, no secrets.
+ 2. Add a coverage provider matching the installed Vitest version and a "test:coverage" script.
+ 3. Add .env.example: placeholder GEMINI_API_KEY; leave GEMINI_MODELS blank with any example override only in a comment (a placeholder value would replace the working default chain). Add a !.env.example exception in .gitignore.
+ 4. Make fixedIssues, checkContext, decisionFor module-private. Move the 5000-guest cap into one shared constant used by GuestStepper and the input schema. Rename check "Venue booked" to "Venue included" (update tests).
+ 5. Update vitest config: include tests/**/*.test.tsx, use jsdom only for component tests, keep engine and route tests in Node. Verify new test files appear by name in the test output.
+Batch B (real bugs, tests first):
+ 6. Verdict matrix — write tests first: explicit fail with no issues, pass with advisory suggestions only, pass with a blocking issue, AI pass with a failed deterministic check. Assert the combiner result AND the final workflow outcome. Then fix run-checks.ts: an explicit fail never yields Checked; a pass with advisories keeps the suggestions as advisory evidence for the organizer; a contradictory response ends with a clear explanation; a failed deterministic check always blocks Checked. Keep all existing deterministic safeguards.
+ 7. Issue count: count real issue records once, reuse in ReviewCard, ProgressCard, FeedItems. Only a real sent_back event announces a handoff. Test: one blocking AI issue shows as one problem.
+ 8. Budget: one shared budget assessment used by the check, BudgetCard, BudgetTable and summary. If any quantity is missing, show "Known subtotal" / "Total pending quantity", never "Within budget". Keep the wire format. Add a render test.
+ 9. Accessibility: set aria-describedby only when the target element exists (PlanForm, GuestStepper, Field); test initial, invalid and corrected states. With a mocked stream, test that completion moves focus to the final heading and announces the outcome, while ordinary feed updates leave focus in place.
+ 10. React Testing Library tests for the form submit and the draft/reviewed toggle.
+Batch C (only if time allows):
+ 11. JSDoc for exported functions with meaningful contracts, starting with buildResult (document its precondition; replace the `as Plan` cast with a proper guard). Skip routine component comments.
+
+CONSTRAINTS: Do NOT do: paise refactor, stale-issue reconciliation across revisions, NDJSON stream rewrite, Playwright, a repo-wide Prettier reformat, checklist persistence. No changes to the Gemini model chain, timeouts, prompts, deploy config or the 3-screen design. Zero live Gemini calls. Before pushing: lint with zero warnings, typecheck, all tests, coverage and the production build must pass. If time gets tight, cut JSDoc first, never the verdict fix. Log this prompt verbatim in PROMPTS.md.
+OUTPUT: Per batch: what changed, files touched, the new test count, measured coverage, anything skipped and why.
+DONE WHEN: Pushed to main once, CI passes on GitHub, Vercel deploy is live, and the landing page loads.
+```

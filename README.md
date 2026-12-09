@@ -1,5 +1,7 @@
 # Agent Trio — AI event planner
 
+[![CI](https://github.com/atulmohank/agent-trio/actions/workflows/ci.yml/badge.svg)](https://github.com/atulmohank/agent-trio/actions/workflows/ci.yml)
+
 **Three Gemini agents plan your event, and one of them tries to break the plan before you see it.**
 
 **Live:** https://agent-trio-one.vercel.app ·
@@ -48,6 +50,9 @@
    - 11 deterministic **code checks** with evidence (for example
      "₹54,500 planned · ₹50,000 limit · ₹4,500 over");
    - an **AI review** for what code cannot see (missing setup time, unrealistic prices).
+     Its verdict and its issue list must agree: an explicit "fail" never becomes Checked, a "pass"
+     that lists a blocking issue is treated as a fail, and non-blocking suggestions stay visible as
+     an advisory row without blocking the plan ([run-checks.ts](src/lib/checks/run-checks.ts)).
 4. Failing sections go back to Workhorse with the issue list. Workhorse revises only those
    sections, and **all** checks rerun on the merged plan, because a fix can break something
    else. Only Devil's Advocate can mark an issue Fixed.
@@ -121,8 +126,8 @@ Needs Node 22+ and a Gemini API key.
 
 ```bash
 npm install
-echo GEMINI_API_KEY=your-key > .env.local   # server-side only, never sent to the browser
-npm run dev                                 # http://localhost:3000
+cp .env.example .env.local   # then set GEMINI_API_KEY (server-side only, never sent to the browser)
+npm run dev                  # http://localhost:3000
 ```
 
 Optional: `GEMINI_MODELS=gemini-3.5-flash,gemini-3.7-flash` to set your own model chain.
@@ -130,16 +135,24 @@ Optional: `GEMINI_MODELS=gemini-3.5-flash,gemini-3.7-flash` to set your own mode
 ## Test
 
 ```bash
-npm test            # Vitest, mocked Gemini, no key needed
-npm run lint        # ESLint (files < 200 lines, functions < 40 lines, no any)
+npm test                  # Vitest, mocked Gemini, no key needed
+npm run test:coverage     # same tests with V8 coverage
+npm run lint -- --max-warnings 0   # ESLint (files < 200 lines, functions < 40 lines, no any)
 npm run typecheck
 npm run build
 ```
 
+[CI](.github/workflows/ci.yml) runs all five on every push to `main`, with no secrets.
+90 tests in 15 files: engine, checks, workflow and the API route run in Node; React components run in
+jsdom with React Testing Library. Coverage: 90% of statements, 80% of branches, 92% of lines.
+
 The tests cover every case in [SPEC.md](SPEC.md): exact-budget equality, empty sections, missing
 quantities, adjacent time slots, ₹0 free items, a repair that introduces a new failure, an AI pass
 overridden by a failed code check, a deadline that leaves checks Pending, the broken-plan fixture,
-the model chain, and the NDJSON stream split across chunks.
+the model chain, and the NDJSON stream split across chunks. They also cover the AI verdict matrix
+(explicit fail with no issues, pass with suggestions only, pass with a blocking issue, AI pass with a
+failed code check), one AI issue counted as one problem, a missing quantity shown as a pending total,
+form errors linked by `aria-describedby`, and focus moving to the plan title when a run finishes.
 
 **Accessibility:** axe reported zero violations on the landing page. Every status has a text label,
 the feed has a screen-reader status line, and all controls work by keyboard with visible focus.
