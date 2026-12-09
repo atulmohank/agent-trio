@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asSentence } from "@/lib/client/announce";
 import { INITIAL_RUN, runReducer, type RunAction, type RunState } from "@/lib/client/run-state";
 import { changeDetails, reviewHeadline } from "@/lib/client/summary";
 import { assemblePlan } from "@/lib/plan/assemble";
@@ -64,5 +65,17 @@ describe("review headline", () => {
 
   it("lists concrete differences", () => {
     expect(changeDetails(v1, v2)).toContain("Budget total: ₹54,000 → ₹50,000");
+  });
+});
+
+describe("error text", () => {
+  it("adds the missing full stop before the Retry sentence", () => {
+    expect(asSentence("Planning is unavailable: the server has no Gemini API key configured")).toBe(
+      "Planning is unavailable: the server has no Gemini API key configured.",
+    );
+  });
+
+  it("leaves a finished sentence alone", () => {
+    expect(asSentence("Gemini is busy right now. Try again in a minute.")).toBe("Gemini is busy right now. Try again in a minute.");
   });
 });
