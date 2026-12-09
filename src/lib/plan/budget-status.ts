@@ -16,6 +16,7 @@ export function hasPendingQuantity(plan: Plan): boolean {
   return plan.budget.some((item) => item.lineTotal === null);
 }
 
+/** Pure: reads only line totals (computed in code) and the limit. Exact equality counts as within. */
 export function assessBudget(plan: Plan, limit: number): BudgetAssessment {
   const missingLines = plan.budget.filter((item) => item.lineTotal === null).length;
   const total = plan.budgetTotal;

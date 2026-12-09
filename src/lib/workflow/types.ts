@@ -37,6 +37,7 @@ export type RunState = {
   calls: number;
 };
 
+/** Fresh state for one request: no draft yet, nothing passed, zero calls counted. */
 export function initState(): RunState {
   return {
     needs: { needsFood: true, needsSeating: true },

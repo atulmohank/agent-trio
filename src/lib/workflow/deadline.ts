@@ -4,6 +4,10 @@ export type Deadline = {
   remainingMs: () => number;
 };
 
+/**
+ * One deadline for a whole run. `signal` aborts after `ms` or when `parent` aborts (client gone),
+ * whichever comes first; `remainingMs` never goes below 0, so retry waits can be capped by it.
+ */
 export function createDeadline(ms: number, parent?: AbortSignal): Deadline {
   const endsAt = Date.now() + ms;
   const signals = [AbortSignal.timeout(ms)];

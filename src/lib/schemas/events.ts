@@ -63,6 +63,7 @@ export type WorkflowEvent =
 
 export type TerminalEvent = Extract<WorkflowEvent, { type: "complete" | "failed" }>;
 
+/** "complete" or "failed": every run emits exactly one, and the UI ignores anything after it. */
 export function isTerminal(event: WorkflowEvent): event is TerminalEvent {
   return event.type === "complete" || event.type === "failed";
 }

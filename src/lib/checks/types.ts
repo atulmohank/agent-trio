@@ -27,6 +27,7 @@ export const STATUS_LABEL: Record<CheckStatus, string> = {
   pending: "Pending",
 };
 
+/** A check row from its fixed identity (id, label, section, required) plus this run's status and evidence. */
 export function check(
   base: Pick<CheckResult, "id" | "label" | "section" | "required">,
   status: CheckStatus,

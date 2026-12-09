@@ -7,6 +7,7 @@ export type RetryOptions = {
   onRetry?: (attempt: number, waitMs: number) => void;
 };
 
+/** The HTTP status carried by an SDK error, or undefined for anything that is not one (timeouts, bugs). */
 export function statusOf(error: unknown): number | undefined {
   if (typeof error !== "object" || error === null) return undefined;
   const status = (error as { status?: unknown }).status;
