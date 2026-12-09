@@ -7,6 +7,7 @@ import type { PlanRequestBody } from "@/lib/client/stream-plan";
 import { AGENTS } from "../agents";
 import { ResultScreen } from "../result/ResultScreen";
 import { AgentAvatar } from "../ui/AgentAvatar";
+import { SampleLabel } from "../ui/SampleLabel";
 import { FeedEntry } from "./FeedItems";
 import { RunProblem } from "./RunProblem";
 import { RunSidebar } from "./RunSidebar";
@@ -36,6 +37,7 @@ function Feed({ state }: { state: RunState }) {
         </h1>
         <p className="num text-gold">Round {Math.max(1, state.round)} of {state.maxRounds}</p>
       </div>
+      {state.sample ? <SampleLabel /> : null}
       <p role="status" aria-live="polite" className="sr-only">{announce(state)}</p>
       <ol className="flex flex-col gap-8" aria-label="Agent activity">
         {state.feed.map((item) => <FeedEntry key={item.id} item={item} limit={limit} />)}
@@ -49,7 +51,7 @@ export function RunScreen({ body, onRetry, onNew }: Props) {
   const state = useRun(body);
   const [showFeed, setShowFeed] = useState(false);
   if (state.status === "complete" && state.result && state.input && !showFeed) {
-    return <ResultScreen input={state.input} result={state.result} onShowFeed={() => setShowFeed(true)} onNew={onNew} />;
+    return <ResultScreen input={state.input} result={state.result} sample={state.sample !== null} onShowFeed={() => setShowFeed(true)} onNew={onNew} />;
   }
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[17rem_1fr] lg:gap-10 lg:py-12">

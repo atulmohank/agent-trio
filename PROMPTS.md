@@ -117,3 +117,62 @@ DONE WHEN: lint, typecheck, tests and build pass; one real event runs
 through the UI locally AND on the deployed Vercel URL; screenshots
 match the Stitch direction. Commit, push and redeploy.
 ```
+
+## 2026-12-09 11:33 IST — Phase C: quota resilience, broken-plan demo, README
+
+```text
+ROLE: You are a senior Next.js + TypeScript engineer finishing an
+AI-judged hackathon submission.
+CONTEXT: Phases A and B are done and deployed at
+https://agent-trio-one.vercel.app. Repo:
+https://github.com/atulmohank/agent-trio. SPEC.md is the source of
+truth. This is Phase C, the final phase. The Gemini free tier allows
+only ~20 requests per model per day, so judges' quota must be protected.
+
+TASK:
+1. Quota resilience: replace the 2-model setup with an ordered list of
+   Gemini models already confirmed working for this project. On
+   429/503/slow, move to the next model; keep the overall run deadline;
+   stop with the clear "Planning stopped" + Retry message when the list
+   is exhausted. Configurable via env. Unit-test the chain with mocks.
+2. Wire "Try a broken plan" as specified in SPEC.md, through the real
+   review loop, with its regression test (mocked).
+3. README.md:
+   - One-line pitch at the top.
+   - Live link + "try it" steps near the top, and next to it a link
+     "View a completed run · Recorded production run · 22 seconds"
+     pointing to the production screenshots and repair trace.
+   - 2–3 screenshots from docs/screenshots/prod (lead with the FAIL
+     card, then the reviewed plan).
+   - Problem-statement line → file mapping.
+   - How the 3 agents work.
+   - Links to the 3 runtime prompt files (inputs, job, output, handoff).
+   - The real repair trace from the deployed run (₹54,500 first draft,
+     ₹4,500 over → ₹47,000, all 12 checks passed, 2 rounds, 22 s).
+   - How to run and test; tech stack; credits (Google Stitch, Gemini).
+   - Accessibility claim worded exactly: "axe reported zero violations
+     on the landing page."
+4. "Key prompts" section in README: my 4–5 best build prompts from
+   PROMPTS.md, quoted exactly, each with one line on why it was written
+   that way. Do not rewrite or invent prompts.
+5. Repo size: keep only the screenshots the README uses, compressed;
+   remove the rest from the repo. Confirm git size (git count-objects
+   -vH) is well under 20 MB.
+
+LIVE CALLS: Make zero live Gemini calls or quota probes in Phase C.
+Test model fallback and the broken-plan workflow with mocks only.
+After redeploy, verify that the site and the sample evidence load (no
+planning run). Cite the 22-second Phase B production run as the last
+verified live result.
+
+CONSTRAINTS: Same code-quality rules as before (files < 200 lines,
+functions < 40 lines, no any, no console.log, Zod on inputs). Keep main
+working at every push. Append this prompt verbatim to PROMPTS.md with
+an IST timestamp.
+
+OUTPUT: Short report: files changed, test results, repo size, and the
+post-deploy check result.
+
+DONE WHEN: lint, typecheck, tests and build pass; redeployed; the site
+and README evidence load. Commit and push.
+```

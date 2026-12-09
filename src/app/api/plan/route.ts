@@ -1,4 +1,5 @@
 import { createGeminiCaller } from "@/lib/agents/gemini";
+import { parseModelChain } from "@/lib/agents/model-chain";
 import { todayIST } from "@/lib/format";
 import { BROKEN_PLAN_INPUT } from "@/lib/fixtures/broken-plan";
 import { PlanRequestSchema, type PlanRequest } from "@/lib/schemas/input";
@@ -45,8 +46,7 @@ export async function POST(request: Request): Promise<Response> {
   const stream = createEventStream((emit) => {
     const model = createGeminiCaller({
       apiKey,
-      model: process.env.GEMINI_MODEL,
-      fallbackModel: process.env.GEMINI_FALLBACK_MODEL,
+      models: parseModelChain(process.env.GEMINI_MODELS),
       remainingMs: deadline.remainingMs,
       onRetry: (agent, attempt, waitMs) => emit({ type: "retry_wait", agent, attempt, waitMs }),
       onFallback: (agent, from, to) => emit({ type: "model_fallback", agent, from, to }),

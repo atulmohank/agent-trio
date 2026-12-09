@@ -15,9 +15,13 @@ vi.mock("@google/genai", () => ({
   },
 }));
 
-const { createGeminiCaller, resolveModels } = await import("@/lib/agents/gemini");
+const { createGeminiCaller } = await import("@/lib/agents/gemini");
+const { DEFAULT_MODEL_CHAIN, parseModelChain } = await import("@/lib/agents/model-chain");
 
 const overloaded = Object.assign(new Error("High demand"), { status: 503 });
+const outOfQuota = Object.assign(new Error("Quota exceeded"), { status: 429 });
+const CHAIN = ["model-a", "model-b", "model-c"];
+const modelsCalled = () => generateContent.mock.calls.map(([args]) => args.model);
 const request = {
   agent: "mastermind" as const,
   system: "s",
@@ -26,16 +30,17 @@ const request = {
   signal: new AbortController().signal,
 };
 
-function caller() {
+function caller(overrides: { callTimeoutMs?: number; remainingMs?: () => number } = {}) {
   const onFallback = vi.fn();
   const onRetry = vi.fn();
   const call = createGeminiCaller({
     apiKey: "test",
-    model: "main-model",
-    fallbackModel: "backup-model",
+    models: CHAIN,
+    retryDelayMs: 1,
     remainingMs: () => 60_000,
     onRetry,
     onFallback,
+    ...overrides,
   });
   return { call, onFallback, onRetry };
 }
@@ -57,63 +62,73 @@ describe("Gemini caller", () => {
     expect(constructorArgs[0]).toMatchObject({ httpOptions: { retryOptions: { attempts: 1 } } });
   });
 
-  it("switches to the fallback model when the main model is overloaded, and keeps it", async () => {
+  it("moves to the next model on 503, and keeps it for the rest of the run", async () => {
     generateContent.mockRejectedValueOnce(overloaded).mockResolvedValue({ text: '{"ok":true}' });
     const { call, onFallback } = caller();
     await expect(call(request)).resolves.toEqual({ ok: true });
     await call(request);
-    expect(generateContent.mock.calls.map(([args]) => args.model)).toEqual(["main-model", "backup-model", "backup-model"]);
-    expect(onFallback).toHaveBeenCalledWith("mastermind", "main-model", "backup-model");
+    expect(modelsCalled()).toEqual(["model-a", "model-b", "model-b"]);
+    expect(onFallback).toHaveBeenCalledWith("mastermind", "model-a", "model-b");
   });
 
-  it("switches to the fallback when the main model is too slow", async () => {
+  it("moves along the chain on 429 (daily quota) and never goes back to a spent model", async () => {
+    generateContent.mockRejectedValueOnce(outOfQuota).mockRejectedValueOnce(outOfQuota).mockResolvedValue({ text: '{"ok":true}' });
+    const { call, onFallback, onRetry } = caller();
+    await expect(call(request)).resolves.toEqual({ ok: true });
+    await call(request);
+    expect(modelsCalled()).toEqual(["model-a", "model-b", "model-c", "model-c"]);
+    expect(onFallback.mock.calls.map((c) => c.slice(1))).toEqual([["model-a", "model-b"], ["model-b", "model-c"]]);
+    expect(onRetry).toHaveBeenCalledTimes(2);
+  });
+
+  it("moves to the next model when a call is too slow", async () => {
     generateContent.mockImplementationOnce(
       ({ config }: GenerateArgs & { config?: { abortSignal?: AbortSignal } }) =>
         new Promise((_, reject) => config?.abortSignal?.addEventListener("abort", () => reject(new Error("aborted")))),
     );
     generateContent.mockResolvedValue({ text: '{"ok":true}' });
-    const onFallback = vi.fn();
-    const call = createGeminiCaller({
-      apiKey: "test",
-      model: "main-model",
-      fallbackModel: "backup-model",
-      mainTimeoutMs: 20,
-      remainingMs: () => 60_000,
-      onRetry: vi.fn(),
-      onFallback,
-    });
+    const { call, onFallback } = caller({ callTimeoutMs: 20 });
     await expect(call(request)).resolves.toEqual({ ok: true });
-    expect(onFallback).toHaveBeenCalledWith("mastermind", "main-model", "backup-model");
+    expect(onFallback).toHaveBeenCalledWith("mastermind", "model-a", "model-b");
   });
 
-  it("goes back to the main model when the fallback is also stuck (live run, 9 Dec)", async () => {
-    generateContent.mockRejectedValueOnce(overloaded).mockRejectedValueOnce(overloaded).mockResolvedValue({ text: '{"ok":true}' });
-    const { call, onFallback } = caller();
-    await expect(call(request)).resolves.toEqual({ ok: true });
-    expect(generateContent.mock.calls.map(([args]) => args.model)).toEqual(["main-model", "backup-model", "main-model"]);
-    expect(onFallback).toHaveBeenLastCalledWith("mastermind", "backup-model", "main-model");
-  }, 15_000);
+  it("stops with a clear message once every model in the chain is spent", async () => {
+    generateContent.mockRejectedValue(outOfQuota);
+    const { call } = caller();
+    await expect(call(request)).rejects.toThrow("All 3 Gemini models are busy or out of free quota right now. Try again later.");
+    expect(modelsCalled()).toEqual(CHAIN);
+    // Later agent calls in the same run do not spend quota on spent models.
+    await expect(call(request)).rejects.toThrow("All 3 Gemini models");
+    expect(generateContent).toHaveBeenCalledTimes(3);
+  });
 
-  it("reports a clear error when every model is busy", async () => {
+  it("does not try the next model when the wait would pass the run deadline", async () => {
     generateContent.mockRejectedValue(overloaded);
-    const { call, onRetry } = caller();
+    const { call } = caller({ remainingMs: () => 0 });
     await expect(call(request)).rejects.toThrow("Gemini is busy right now. Try again in a minute.");
-    expect(onRetry).toHaveBeenCalledTimes(2);
-  }, 15_000);
+    expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails fast on a non-transient error without moving along the chain", async () => {
+    generateContent.mockRejectedValue(Object.assign(new Error("Bad request"), { status: 400 }));
+    const { call, onFallback } = caller();
+    await expect(call(request)).rejects.toThrow("call failed (HTTP 400)");
+    expect(onFallback).not.toHaveBeenCalled();
+  });
 });
 
-describe("model selection", () => {
-  it("defaults to gemini-3.5-flash with gemini-3.8-flash as fallback", () => {
-    expect(resolveModels()).toEqual(["gemini-3.5-flash", "gemini-3.8-flash"]);
+describe("model chain config (GEMINI_MODELS)", () => {
+  it("defaults to the confirmed models, fastest first", () => {
+    expect(parseModelChain()).toEqual(DEFAULT_MODEL_CHAIN);
+    expect(DEFAULT_MODEL_CHAIN[0]).toBe("gemini-3.5-flash");
   });
 
-  it("keeps env overrides", () => {
-    expect(resolveModels("a-model", "b-model")).toEqual(["a-model", "b-model"]);
+  it("reads an ordered, comma-separated list", () => {
+    expect(parseModelChain(" gemini-x , gemini-y,gemini-z ")).toEqual(["gemini-x", "gemini-y", "gemini-z"]);
   });
 
-  it("never falls back to the same model", () => {
-    expect(resolveModels("gemini-3.8-flash")).toEqual(["gemini-3.8-flash", "gemini-3.5-flash"]);
-    expect(resolveModels("x", "x")).toEqual(["x", "gemini-3.5-flash"]);
-    expect(resolveModels(undefined, "gemini-3.5-flash")).toEqual(["gemini-3.5-flash", "gemini-3.8-flash"]);
+  it("drops duplicates and invalid ids, and falls back to the default when nothing is left", () => {
+    expect(parseModelChain("gemini-x,gemini-x,BAD ID,gemini-y")).toEqual(["gemini-x", "gemini-y"]);
+    expect(parseModelChain(" , ")).toEqual(DEFAULT_MODEL_CHAIN);
   });
 });

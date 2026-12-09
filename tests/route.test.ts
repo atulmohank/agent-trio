@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelCaller } from "@/lib/agents/model";
+import { INITIAL_RUN, runReducer } from "@/lib/client/run-state";
+import { BROKEN_PLAN_AFTER_CHAIRS, BROKEN_PLAN_INPUT } from "@/lib/fixtures/broken-plan";
+import type { Revision } from "@/lib/schemas/agents";
 import { isTerminal, type WorkflowEvent } from "@/lib/schemas/events";
 import { AI_PASS, ASSIGNMENT, BUDGET_V2, COLLEGE_FEST, DRAFT_V1 } from "./support/college-fest";
 import { scriptedModel } from "./support/scripted-model";
@@ -66,5 +69,43 @@ describe("POST /api/plan", () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     const response = await post({ input: COLLEGE_FEST });
     expect(response.status).toBe(503);
+  });
+});
+
+describe("Try a broken plan (the landing button's request)", () => {
+  const naiveFix: Revision = { budget: BROKEN_PLAN_AFTER_CHAIRS.budget, changes: [{ section: "budget", note: "Added 20 chairs" }] };
+  const properFix: Revision = {
+    budget: BROKEN_PLAN_AFTER_CHAIRS.budget.map((item) => (item.name === "Banner and name tags" ? { ...item, unitPrice: 1_000 } : item)),
+    changes: [{ section: "budget", note: "Smaller print run for the banner and name tags" }],
+  };
+
+  it("runs the labelled sample through the real loop, and the feed shows the actual repair path", async () => {
+    holder.model = scriptedModel([
+      { agent: "devils-advocate", respond: AI_PASS },
+      { agent: "workhorse", respond: naiveFix },
+      { agent: "devils-advocate", respond: AI_PASS },
+      { agent: "workhorse", respond: properFix },
+      { agent: "devils-advocate", respond: AI_PASS },
+    ]).model;
+
+    const response = await post({ sample: "broken-plan" });
+    let state = INITIAL_RUN;
+    for await (const event of readEvents(response)) state = runReducer(state, { type: "event", event, at: 0 });
+
+    expect(state).toMatchObject({ status: "complete", sample: "broken-plan", input: BROKEN_PLAN_INPUT });
+    const path = state.feed.map((item) => (item.kind === "review" ? `review:${item.failed.map((c) => c.id).join(",") || "pass"}` : item.kind));
+    expect(path).toEqual([
+      "draft",
+      "review:seating-covers-guests",
+      "sent_back",
+      "draft",
+      "fixed",
+      "review:within-budget",
+      "sent_back",
+      "draft",
+      "fixed",
+      "review:pass",
+    ]);
+    expect(state.result).toMatchObject({ outcome: "checked", rounds: 3 });
   });
 });

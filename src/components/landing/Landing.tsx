@@ -46,7 +46,7 @@ function HowItWorks() {
   );
 }
 
-export function Landing({ onSubmit }: { onSubmit: (input: EventInput) => void }) {
+export function Landing({ onSubmit, onSample }: { onSubmit: (input: EventInput) => void; onSample: () => void }) {
   return (
     <>
       <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 pt-10 pb-16 sm:px-8 lg:grid-cols-[1fr_26rem] lg:gap-x-16 lg:pt-20">
@@ -54,7 +54,7 @@ export function Landing({ onSubmit }: { onSubmit: (input: EventInput) => void })
           Three agents plan it. One of them tries to break it.
         </h1>
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <PlanForm onSubmit={onSubmit} />
+          <PlanForm onSubmit={onSubmit} onSample={onSample} />
         </div>
         <div className="flex flex-col gap-8 lg:col-start-1 lg:row-start-2">
           <p className="max-w-xl text-lg text-pretty text-muted">

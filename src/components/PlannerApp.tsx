@@ -12,10 +12,12 @@ type Screen = { name: "form" } | { name: "run"; body: PlanRequestBody; attempt: 
 /** One page, three screens: the form, the live run, and the final plan (shown by RunScreen). */
 export function PlannerApp() {
   const [screen, setScreen] = useState<Screen>({ name: "form" });
-  const start = (input: EventInput) => {
-    setScreen({ name: "run", body: { input }, attempt: 1 });
+  const run = (body: PlanRequestBody) => {
+    setScreen({ name: "run", body, attempt: 1 });
     window.scrollTo({ top: 0 });
   };
+  const start = (input: EventInput) => run({ input });
+  const startSample = () => run({ sample: "broken-plan" });
   const retry = () => setScreen((s) => (s.name === "run" ? { ...s, body: { ...s.body }, attempt: s.attempt + 1 } : s));
   const home = () => setScreen({ name: "form" });
 
@@ -27,7 +29,7 @@ export function PlannerApp() {
       <SiteHeader onHome={home} />
       <main id="main" className="flex-1 scroll-mt-4">
         {screen.name === "form" ? (
-          <Landing onSubmit={start} />
+          <Landing onSubmit={start} onSample={startSample} />
         ) : (
           <RunScreen key={screen.attempt} body={screen.body} onRetry={retry} onNew={home} />
         )}

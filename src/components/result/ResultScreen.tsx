@@ -6,13 +6,14 @@ import { changeDetails, OUTCOME_LABEL, reviewHeadline } from "@/lib/client/summa
 import { formatINR } from "@/lib/format";
 import type { RunResult } from "@/lib/schemas/events";
 import type { EventInput } from "@/lib/schemas/input";
+import { SampleLabel } from "../ui/SampleLabel";
 import { BudgetCard } from "./BudgetCard";
 import { ChecklistCard } from "./ChecklistCard";
 import { ScheduleCard } from "./ScheduleCard";
 import { TrustReport } from "./TrustReport";
 import { ViewToggle, type PlanView } from "./ViewToggle";
 
-type Props = { input: EventInput; result: RunResult; onShowFeed: () => void; onNew: () => void };
+type Props = { input: EventInput; result: RunResult; sample: boolean; onShowFeed: () => void; onNew: () => void };
 
 function Notes({ result, view }: { result: RunResult; view: PlanView }) {
   const details = view === "first" ? changeDetails(result.firstDraft, result.plan) : [];
@@ -58,12 +59,13 @@ function Header({ input, result, view, setView }: Pick<Props, "input" | "result"
   );
 }
 
-export function ResultScreen({ input, result, onShowFeed, onNew }: Props) {
+export function ResultScreen({ input, result, sample, onShowFeed, onNew }: Props) {
   const [view, setView] = useState<PlanView>("reviewed");
   const plan = view === "first" ? result.firstDraft : result.plan;
   const checks = view === "first" ? result.firstDraftChecks : result.checks;
   return (
     <div className="enter mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8 lg:py-14">
+      {sample ? <SampleLabel /> : null}
       <Header input={input} result={result} view={view} setView={setView} />
       <Notes result={result} view={view} />
       <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">

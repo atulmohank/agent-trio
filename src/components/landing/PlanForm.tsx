@@ -7,7 +7,7 @@ import { Field, INPUT_CLASS } from "./Field";
 import { DEFAULT_VALUES, EVENT_TYPES, perGuest, validate, type FieldErrors, type FormValues } from "./form-state";
 import { GuestStepper } from "./GuestStepper";
 
-type Props = { onSubmit: (input: EventInput) => void };
+type Props = { onSubmit: (input: EventInput) => void; onSample: () => void };
 
 function useFormState() {
   const [values, setValues] = useState<FormValues>(DEFAULT_VALUES);
@@ -21,7 +21,7 @@ function useFormState() {
 
 const describe = (id: string, error?: string) => ({ "aria-invalid": error ? true : undefined, "aria-describedby": `${id}-msg` });
 
-export function PlanForm({ onSubmit }: Props) {
+export function PlanForm({ onSubmit, onSample }: Props) {
   const { values, errors, setErrors, set } = useFormState();
   const formRef = useRef<HTMLFormElement>(null);
   const allowance = perGuest(values);
@@ -56,22 +56,22 @@ export function PlanForm({ onSubmit }: Props) {
         <span>Allowance per guest</span>
         <span className="num font-semibold text-ink">{allowance === null ? "—" : `${formatINR(allowance)} per guest`}</span>
       </p>
-      <FormActions />
+      <FormActions onSample={onSample} />
     </form>
   );
 }
 
-function FormActions() {
+function FormActions({ onSample }: Pick<Props, "onSample">) {
   return (
     <div className="flex flex-col gap-3">
       <button type="submit" className="h-13 rounded-xl bg-gold px-6 py-3.5 text-base font-semibold text-night transition-[background-color,transform] hover:bg-[#f1c066] active:translate-y-px">
         Start planning
       </button>
       <p className="text-center text-sm text-muted">You’ll see each step as the agents work.</p>
-      <button type="button" disabled aria-describedby="broken-note" className="mt-2 h-12 cursor-not-allowed rounded-xl border border-dashed border-line px-6 text-sm font-medium text-muted opacity-70">
+      <button type="button" onClick={onSample} aria-describedby="broken-note" className="mt-2 h-12 rounded-xl border border-dashed border-coral/70 px-6 text-sm font-semibold text-coral transition-colors hover:border-coral hover:bg-coral/10 active:translate-y-px">
         Try a broken plan
       </button>
-      <p id="broken-note" className="text-center text-xs text-muted">Not available yet: the labelled broken sample is coming soon.</p>
+      <p id="broken-note" className="text-center text-xs text-pretty text-muted">Runs a labelled sample with a planted mistake through the real review loop.</p>
     </div>
   );
 }
