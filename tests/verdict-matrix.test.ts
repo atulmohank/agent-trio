@@ -18,6 +18,8 @@ const FAIL_NO_ISSUES: AiReview = { verdict: "fail", issues: [], resolvedIssueIds
 const PASS_ADVISORY: AiReview = { verdict: "pass", issues: [issue(false)], resolvedIssueIds: [] };
 const PASS_BLOCKING: AiReview = { verdict: "pass", issues: [issue(true)], resolvedIssueIds: [] };
 
+/** The repair really adds a setup slot, ending exactly when registration starts (no overlap). */
+const WITH_SETUP = [{ activity: "Setup and sound check", start: "08:00", end: "09:00" }, ...DRAFT_V1.schedule];
 const aiRow = (checks: CheckResult[]) => checks.find((c) => c.id === "ai-review");
 
 function run(review: AiReview, draft = GOOD, more: Step[] = []) {
@@ -62,11 +64,14 @@ describe("verdict matrix", () => {
     expect(aiRow(checks)).toMatchObject({ status: "failed", evidence: "Said pass but listed 1 blocking issue · treated as a fail" });
 
     const events = await run(PASS_BLOCKING, GOOD, [
-      { agent: "workhorse", respond: { schedule: DRAFT_V1.schedule, changes: [{ section: "schedule", note: "Added setup" }] } },
+      { agent: "workhorse", respond: { schedule: WITH_SETUP, changes: [{ section: "schedule", note: "Added setup" }] } },
       { agent: "devils-advocate", respond: { ...AI_PASS, resolvedIssueIds: ["ai:1:1"] } },
     ]);
     expect(events.find((e) => e.type === "sent_back")).toMatchObject({ sections: ["schedule"] });
-    expect(resultOf(events)).toMatchObject({ outcome: "checked", rounds: 2 });
+    const result = resultOf(events);
+    expect(result).toMatchObject({ outcome: "checked", rounds: 2 });
+    expect(result.plan.schedule[0]).toEqual(WITH_SETUP[0]);
+    expect(result.checks.find((c) => c.id === "no-overlaps")?.status).toBe("passed");
   });
 
   it("an AI pass never outweighs a failed deterministic check", async () => {

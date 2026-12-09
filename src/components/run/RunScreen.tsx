@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { announce } from "@/lib/client/announce";
 import type { RunState } from "@/lib/client/run-state";
 import type { PlanRequestBody } from "@/lib/client/stream-plan";
@@ -29,10 +29,13 @@ function Working({ state }: { state: RunState }) {
 
 function Feed({ state }: { state: RunState }) {
   const limit = state.input?.budget ?? null;
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Runs on mount: when a run starts, and when returning from the result to the feed.
+  useEffect(() => heading.current?.focus(), []);
   return (
     <section aria-labelledby="run-title" className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-5">
-        <h1 id="run-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 id="run-title" ref={heading} tabIndex={-1} className="text-3xl font-bold tracking-tight focus:outline-none sm:text-4xl">
           The trio is planning your {state.input?.eventType ?? "event"}
         </h1>
         <p className="num text-gold">Round {Math.max(1, state.round)} of {state.maxRounds}</p>

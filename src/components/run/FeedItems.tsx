@@ -1,6 +1,6 @@
 import { problemsText } from "@/lib/client/issues";
 import type { FeedItem } from "@/lib/client/run-state";
-import { formatINR } from "@/lib/format";
+import { totalText } from "@/lib/plan/budget-status";
 import { BudgetTable } from "./BudgetTable";
 import { FeedRow } from "./FeedRow";
 import { ReviewCard } from "./ReviewCard";
@@ -16,7 +16,7 @@ const DRAFT_TITLE: Record<Draft["draftKind"], string> = {
 
 function DraftItem({ item, limit }: { item: Draft; limit: number | null }) {
   const { plan } = item;
-  const title = `${DRAFT_TITLE[item.draftKind]} · ${plan.schedule.length} slots, ${plan.budget.length} budget lines, ${plan.checklist.length} tasks, ${formatINR(plan.budgetTotal)} total.`;
+  const title = `${DRAFT_TITLE[item.draftKind]} · ${plan.schedule.length} slots, ${plan.budget.length} budget lines, ${plan.checklist.length} tasks, ${totalText(plan)}.`;
   return (
     <FeedRow agent={item.agent} at={item.at} title={title}>
       {item.changes.length > 0 ? (

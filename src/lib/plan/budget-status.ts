@@ -1,3 +1,4 @@
+import { formatINR } from "@/lib/format";
 import type { Plan } from "@/lib/schemas/plan";
 
 /**
@@ -27,3 +28,8 @@ export function assessBudget(plan: Plan, limit: number): BudgetAssessment {
 
 export const PENDING_TOTAL = "Total pending quantity";
 export const KNOWN_SUBTOTAL = "Known subtotal";
+
+/** "₹54,000 total", or "Known subtotal ₹46,500" while a quantity is missing. Used by the feed, announcements and summary. */
+export function totalText(plan: Plan): string {
+  return hasPendingQuantity(plan) ? `${KNOWN_SUBTOTAL} ${formatINR(plan.budgetTotal)}` : `${formatINR(plan.budgetTotal)} total`;
+}

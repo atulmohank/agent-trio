@@ -143,8 +143,8 @@ npm run build
 ```
 
 [CI](.github/workflows/ci.yml) runs all five on every push to `main`, with no secrets.
-90 tests in 15 files: engine, checks, workflow and the API route run in Node; React components run in
-jsdom with React Testing Library. Coverage: 90% of statements, 80% of branches, 92% of lines.
+93 tests in 15 files: engine, checks, workflow and the API route run in Node; React components run in
+jsdom with React Testing Library. Coverage: 91% of statements, 83% of branches, 93% of lines.
 
 The tests cover every case in [SPEC.md](SPEC.md): exact-budget equality, empty sections, missing
 quantities, adjacent time slots, ₹0 free items, a repair that introduces a new failure, an AI pass

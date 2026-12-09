@@ -587,3 +587,20 @@ CONSTRAINTS: Do NOT do: paise refactor, stale-issue reconciliation across revisi
 OUTPUT: Per batch: what changed, files touched, the new test count, measured coverage, anything skipped and why.
 DONE WHEN: Pushed to main once, CI passes on GitHub, Vercel deploy is live, and the landing page loads.
 ```
+
+---
+
+### 2026-12-09 12:47 IST — Final polish: budget wording, review messages, focus, truthful fixtures
+
+```text
+ROLE: Builder finishing a final, time-boxed polish round. Hard stop 1:15 PM IST.
+CONTEXT: main is at beb4aba (CI green, Codex-approved). Codex re-review marked two items partly fixed. If anything below isn't green by 1:15, stop and push nothing.
+TASK:
+ 1. Budget wording everywhere: the feed title (FeedItems.tsx), the announcement (announce.ts) and the draft comparison (summary.ts) must use the shared budget assessment. When a total is unknown, say "Known subtotal" and suppress the numeric "A → B" comparison. Extend the existing ₹46,500 fixture in budget-view.test.tsx to assert all three strings.
+ 2. Review messages: an explicit fail with no named issues says "Review did not pass" plus the evidence, not "found 0 problems". Handle the incomplete state explicitly so the headline never says "Review found issues" before the AI has returned a verdict.
+ 3. Focus and announcements: move focus to the screen heading when a run starts and when returning from the result to the feed. A stopped run is announced once: keep the alert, and don't also send it to the polite status region. Add tests.
+ 4. Make the repair fixtures truthful: in verdict-matrix.test.ts and issue-count.test.tsx, the "Added setup" repair adds a real non-overlapping setup slot; assert that it survives in the final plan.
+CONSTRAINTS: No engine/workflow-state changes, no stale-issue reconciliation, no new dependencies, don't touch package devDependencies, no Gemini model chain/prompt/deploy changes. Zero live Gemini calls. Lint (zero warnings), typecheck, all tests, coverage and build must pass before the single push. Log this prompt verbatim in PROMPTS.md.
+OUTPUT: What changed, the new test count and coverage, anything skipped.
+DONE WHEN: Pushed once, CI green on GitHub, Vercel live, landing page loads.
+```

@@ -2,8 +2,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BudgetCard } from "@/components/result/BudgetCard";
 import { BudgetTable } from "@/components/run/BudgetTable";
+import { FeedEntry } from "@/components/run/FeedItems";
+import { announce } from "@/lib/client/announce";
+import { INITIAL_RUN, type FeedItem } from "@/lib/client/run-state";
 import { withinBudget } from "@/lib/checks/budget";
-import { reviewHeadline } from "@/lib/client/summary";
+import { changeDetails, reviewHeadline } from "@/lib/client/summary";
 import { assemblePlan } from "@/lib/plan/assemble";
 import { assessBudget } from "@/lib/plan/budget-status";
 import type { RunResult } from "@/lib/schemas/events";
@@ -32,8 +35,17 @@ describe("budget with a missing quantity", () => {
     expect(screen.getByText("Total pending quantity")).toBeTruthy();
     expect(screen.queryByText(/left$/)).toBeNull();
 
-    const result = { passedFirstReview: false, firstDraft: assemblePlan(DRAFT_V1, 1, "2027-01-01"), plan: PENDING } as RunResult;
+    const firstDraft = assemblePlan(DRAFT_V1, 1, "2027-01-01");
+    const result = { passedFirstReview: false, firstDraft, plan: PENDING, checks: [] } as unknown as RunResult;
     expect(reviewHeadline(result, 50_000)).not.toMatch(/within budget/);
+    cleanup();
+
+    const draft: FeedItem = { id: 1, at: 0, agent: "workhorse", kind: "draft", round: 2, draftKind: "revision", plan: PENDING, changes: [], collapsed: false };
+    render(<ol><FeedEntry item={draft} limit={50_000} /></ol>);
+    expect(screen.getByText("Revision submitted · 7 slots, 6 budget lines, 3 tasks, Known subtotal ₹46,500.")).toBeTruthy();
+    expect(announce({ ...INITIAL_RUN, feed: [draft] })).toBe("Revision submitted, Known subtotal ₹46,500.");
+    expect(changeDetails(firstDraft, PENDING)).toContain("Budget: first draft ₹54,000 total; reviewed plan Known subtotal ₹46,500");
+    expect(changeDetails(firstDraft, PENDING).join(" ")).not.toContain("→ ₹46,500");
   });
 
   it("shows Within budget only when every line has a quantity", () => {

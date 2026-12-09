@@ -17,12 +17,15 @@ const ONE_BLOCKING: AiReview = {
   resolvedIssueIds: [],
 };
 
+/** The repair really adds a setup slot, ending exactly when registration starts (no overlap). */
+const WITH_SETUP = [{ activity: "Setup and sound check", start: "08:00", end: "09:00" }, ...DRAFT_V1.schedule];
+
 async function runWithOneAiIssue() {
   const { model } = scriptedModel([
     { agent: "mastermind", respond: ASSIGNMENT },
     { agent: "workhorse", respond: { ...DRAFT_V1, budget: BUDGET_V2 } },
     { agent: "devils-advocate", respond: ONE_BLOCKING },
-    { agent: "workhorse", respond: { schedule: DRAFT_V1.schedule, changes: [{ section: "schedule", note: "Added setup" }] } },
+    { agent: "workhorse", respond: { schedule: WITH_SETUP, changes: [{ section: "schedule", note: "Added setup" }] } },
     { agent: "devils-advocate", respond: { ...AI_PASS, resolvedIssueIds: ["ai:1:1"] } },
   ]);
   return runAndCollect({ input: COLLEGE_FEST, model });
@@ -50,6 +53,8 @@ describe("issue count", () => {
     const handoff = replay(events).feed.find((i) => i.kind === "sent_back")!;
     render(<ol><FeedEntry item={handoff} limit={50_000} /></ol>);
     expect(screen.getByText("Sent back to Workhorse: schedule · 1 problem.")).toBeTruthy();
+    const final = events.at(-1);
+    expect(final?.type === "complete" && final.result.plan.schedule[0].activity).toBe("Setup and sound check");
   });
 
   it("only a real sent_back event announces the hand-off", async () => {
@@ -67,9 +72,11 @@ describe("issue count", () => {
       { agent: "workhorse", respond: { ...DRAFT_V1, budget: BUDGET_V2 } },
       { agent: "devils-advocate", respond: { verdict: "fail", issues: [], resolvedIssueIds: [] } },
     ]);
-    const item = replay(await runAndCollect({ input: COLLEGE_FEST, model })).feed.find((i) => i.kind === "review")!;
+    const events = await runAndCollect({ input: COLLEGE_FEST, model });
+    const item = replay(events.filter((e) => e.type !== "complete")).feed.find((i) => i.kind === "review")!;
     render(<ol><FeedEntry item={item} limit={50_000} /></ol>);
     expect(screen.getByText("Review did not pass.")).toBeTruthy();
     expect(screen.getByText("Failed the plan without naming a blocking issue")).toBeTruthy();
+    expect(announce(replay(events.filter((e) => e.type !== "complete")))).toBe("Round 1 review did not pass: Failed the plan without naming a blocking issue.");
   });
 });
